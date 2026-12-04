@@ -1,119 +1,104 @@
-# 🚀 Modelo API REST - Projeto e Desenvolvimento de Sistemas
+# Sistema de Gestão de Biblioteca — API REST com Spring Boot
 
-Este repositório contém a **estrutura base (esqueleto)** para o desenvolvimento do projeto prático da disciplina de **Projeto e Desenvolvimento de Sistemas** (IFTM).
-
-O projeto já está configurado com as dependências necessárias, permitindo que você foque na implementação das Regras de Negócio e da API.
+API REST e interface web desenvolvidas em **Java 21** e **Spring Boot 3** para gerenciamento completo de acervo, usuários, empréstimos, devoluções, reservas e controle de bloqueios de uma biblioteca acadêmica.
 
 ---
 
-## 🛠️ Tecnologias Pré-configuradas
+## Contexto do Projeto
 
-* **Java 17** (LTS)
-* **Spring Boot 3.3.3**
-* **Spring Data JPA** (Banco de Dados)
-* **H2 Database** (Banco em memória - Padrão inicial)
-* **MySQL Driver** (Pronto para conectar no futuro)
-* **Swagger UI (SpringDoc)** (Interface visual para testar a API)
-* **OpenPDF** (Gerador de relatórios)
+Projeto desenvolvido na disciplina **Projeto e Desenvolvimento de Sistemas** no **IFTM (Instituto Federal do Triângulo Mineiro)**, construído sobre a configuração inicial da disciplina e expandido com a modelagem completa do domínio, regras de negócio transacionais, geração de comprovantes em PDF, carga inicial de dados (`data.sql`), endpoints RESTful e página web integrada de consulta.
 
 ---
 
-## ⚙️ Pré-requisitos
+## Principais Funcionalidades e Regras de Negócio
 
-Antes de começar, certifique-se de ter instalado:
-1.  **JDK 17** (Java Development Kit).
-2.  Uma IDE de sua preferência (**VS Code**, IntelliJ ou Eclipse).
-    * *Dica: No VS Code, instale o "Extension Pack for Java".*
-3.  **Git** (para clonar o repositório).
-
----
-
-## 🏃‍♂️ Como Rodar o Projeto
-
-### 1. Clone o repositório
-Abra o terminal (Git Bash ou CMD) e digite:
-```bash
-git clone [https://github.com/brunoqp78/modelo_api_rest.git](https://github.com/brunoqp78/modelo_api_rest.git)
-
-## 2. 📥 Como Importar na IDE
-
-### Opção A: VS Code (Recomendado)
-1.  Abra o VS Code.
-2.  Vá em **File > Open Folder...** e selecione a pasta `modelo_api_rest` que você acabou de clonar.
-3.  **Aguarde:** No canto inferior direito, o VS Code vai carregar o projeto Java. Espere até que todas as dependências do Maven sejam baixadas (pode levar uns minutos).
-
-### Opção B: IntelliJ IDEA
-1.  Vá em **File > Open**.
-2.  Selecione o arquivo `pom.xml` dentro da pasta do projeto.
-3.  Clique em **Open as Project**.
-
-### Opção C: Eclipse
-1.  Vá em **File > Import...**
-2.  Selecione **Maven > Existing Maven Projects**.
-3.  Aponte para a pasta `modelo_api_rest` e clique em Finish.
+- **Gestão de Usuários (`/usuarios`):** cadastro, atualização, remoção e busca filtrada por ID, nome, CPF, matrícula, e-mail, tipo de usuário e status (`ATIVO` / `INATIVO`).
+- **Consulta de Acervo (`/livros`):** listagem geral e pesquisa dinâmica por código, título, autor, categoria ou disponibilidade (`Disponível`, `Emprestado`, `Reservado`, `Em manutenção`).
+- **Controle de Empréstimos (`/emprestimos` e `/itens-emprestimo`):**
+  - Validação automática de **usuário ativo** e ausência de **bloqueios ou atrasos pendentes**.
+  - Limite máximo de **3 empréstimos ativos simultâneos** por usuário.
+  - Verificação de estoque de exemplares e atualização automática da quantidade disponível.
+  - Cálculo de data prevista de devolução considerando **dias úteis** (ignorando sábados e domingos).
+  - Emissão de comprovante de empréstimo e suporte à geração de **PDF** via `OpenPDF` (`ComprovantePdfGenerator`).
+- **Interface Web Integrada (`/`):** página responsiva servida em `src/main/resources/static/index.html` para pesquisa rápida no sistema.
+- **Documentação Interativa:** endpoints documentados e testáveis pelo navegador via **Swagger UI (SpringDoc OpenAPI)** e banco em memória **H2** já populado automaticamente ao iniciar (`data.sql`).
 
 ---
 
-## 3. ▶️ Como Rodar o Projeto
+## Arquitetura em Camadas
 
-1.  Na árvore de arquivos da esquerda, navegue até:
-    `src/main/java/org/iftm/modelo_api_rest/ModeloApiRestApplication.java`
-2.  Abra este arquivo.
-3.  Clique no botão **Run** (ou "Play") que aparece acima do método `main`, ou clique com o botão direito no arquivo e escolha **Run Java**.
+```text
+Projeto-Biblioteca/
+├── src/main/java/org/iftm/modelo_api_rest/
+│   ├── controllers/        # Endpoints REST (Usuario, Livro, Emprestimo, ItemEmprestimo)
+│   ├── services/           # Regras de negócio, validações e geração de PDF
+│   ├── repositories/       # Persistência com Spring Data JPA e consultas customizadas
+│   ├── entities/           # Modelo de domínio (7 entidades JPA inter-relacionadas)
+│   └── ModeloApiRestApplication.java
+├── src/main/resources/
+│   ├── static/index.html   # Interface web responsiva de pesquisa
+│   ├── application.properties
+│   └── data.sql            # Massa de dados inicial carregada automaticamente
+└── pom.xml                 # Configuração Maven e dependências
+```
 
-> **Dica:** Fique de olho no **Console** (parte de baixo da tela). Se aparecer um logo do "Spring" e a frase `Started ModeloApiRestApplication`, deu certo!
-
----
-
-## 4. 🌐 Acessando o Sistema (Swagger UI)
-
-Este projeto não possui telas HTML complexas. Nós usamos o **Swagger** para visualizar e testar o sistema.
-
-1.  Com o projeto rodando, abra seu navegador (Chrome/Edge).
-2.  Acesse o link:
-    👉 **[http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)**
-
-Aqui você verá seus *Controllers* e poderá testar botões como "Try it out" para salvar ou listar dados.
-
----
-
-## 5. 📂 Onde devo programar?
-
-A estrutura de pastas já está pronta. Siga esta organização para não se perder:
-
-* 📂 `src/main/java/org/iftm/modelo_api_rest`
-    * 📂 `entity` ➡️ **(Comece aqui)** Crie suas classes básicas (Ex: `Aluno.java`).
-    * 📂 `repository` ➡️ Interfaces de conexão com o banco.
-    * 📂 `service` ➡️ Regras de negócio e validações.
-    * 📂 `controller` ➡️ Onde criamos os links da API (Endpoints).
-    * 📂 `dto` ➡️ Classes para transferência de dados (segurança).
+### Entidades do Domínio
+`Usuario` • `Livro` • `Emprestimo` • `ItemEmprestimo` • `Reserva` • `Bloqueio` • `RegraEmprestimo`
 
 ---
 
-## 6. 🗄️ Banco de Dados (H2)
+## Principais Endpoints da API
 
-Para facilitar, estamos usando um **Banco em Memória (H2)**.
-* **Importante:** Toda vez que você parar o projeto (Stop), os dados cadastrados **serão apagados**. Isso é normal para fase de testes.
-* Caso queira ver as tabelas e dados brutos, acesse:
-    * Link: [http://localhost:8080/h2-console](http://localhost:8080/h2-console)
-    * JDBC URL: `jdbc:h2:mem:testdb`
-    * User: `sa`
-    * Password: *(deixe em branco)*
-
----
-
-## 🆘 Problemas Comuns
-
-* **Erro "Port 8080 already in use":**
-    * Você já tem outro projeto rodando. Pare o anterior (botão Stop/Quadrado vermelho) antes de rodar este.
-* **Erro no `pom.xml` ou Dependências:**
-    * Clique com o botão direito no projeto > **Maven > Update Project** (ou Reload).
-* **O Swagger dá erro 404:**
-    * Verifique se o projeto realmente iniciou sem erros vermelhos no console.
+| Recurso | Método | Rota | Descrição |
+| :--- | :---: | :--- | :--- |
+| **Livros** | `GET` | `/livros` | Lista todos os livros do acervo |
+| **Livros** | `GET` | `/livros/search` | Filtra por `id`, `titulo`, `autor`, `categoria` ou `status` |
+| **Usuários** | `GET` | `/usuarios` | Lista todos os usuários cadastrados |
+| **Usuários** | `GET` | `/usuarios/search` | Filtra por `nome`, `cpf`, `matricula`, `email`, `tipoUsuario` ou `status` |
+| **Usuários** | `POST` / `PUT` / `DELETE` | `/usuarios` e `/usuarios/{id}` | Criação, atualização e exclusão de usuários |
+| **Empréstimos** | `GET` / `POST` | `/emprestimos` | Lista e registra empréstimos validando regras de negócio |
+| **Empréstimos** | `GET` | `/emprestimos/search` | Pesquisa por `id`, `usuarioId` ou `itemId` |
+| **Itens de Empréstimo** | `GET` / `POST` / `DELETE` | `/itens-emprestimo` | Gerencia itens emprestados e consulta por `status`, `emprestimoId` ou `cpf` |
 
 ---
 
-## 👨‍🏫 Responsável
+## Tecnologias Utilizadas
 
-**Professor:** Dr. Bruno Queiroz Pinto
-**Instituição:** IFTM - Campus Uberlândia Centro
+- **Java 21**
+- **Spring Boot 3.3.3** (`Spring Web`, `Spring Data JPA`, `Spring Validation`, `Spring Actuator`)
+- **H2 Database** (banco em memória padrão para execução imediata) & **MySQL Connector** (pronto para produção)
+- **SpringDoc OpenAPI 2.6 (Swagger UI)** — documentação e testes interativos da API
+- **OpenPDF** — geração de comprovantes em PDF
+- **HTML5, CSS3 & JavaScript** — interface web estática integrada
+- **Maven Wrapper (`mvnw`)** — compilação e execução sem exigir Maven instalado globalmente
+
+---
+
+## Como Executar Localmente
+
+### Pré-requisitos
+- **JDK 21** (ou JDK 17+, ajustando `<java.version>` no `pom.xml` se necessário)
+- **Git**
+
+### Passo a passo
+
+1. **Clone o repositório:**
+   ```bash
+   git clone https://github.com/Jose-Net0/Projeto-Biblioteca.git
+   cd Projeto-Biblioteca
+   ```
+
+2. **Inicie a aplicação usando o Maven Wrapper:**
+   - **Windows (PowerShell / CMD):**
+     ```powershell
+     .\mvnw.cmd spring-boot:run
+     ```
+   - **Linux / macOS:**
+     ```bash
+     ./mvnw spring-boot:run
+     ```
+
+3. **Acesse no navegador (porta padrão `8080`):**
+   - **Interface Web:** `http://localhost:8080/index.html`
+   - **Swagger UI (Testar API):** `http://localhost:8080/swagger-ui/index.html`
+   - **Console do Banco H2:** `http://localhost:8080/h2-console` *(JDBC URL: `jdbc:h2:mem:testdb`, User: `sa`, sem senha)*
