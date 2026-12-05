@@ -1,55 +1,54 @@
 package org.iftm.modelo_api_rest.services;
 
-import org.iftm.modelo_api_rest.entities.RegraEmprestimo;
-import org.iftm.modelo_api_rest.repositories.RegraEmprestimoRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
-import java.util.Optional;
+
+import org.iftm.modelo_api_rest.dto.RegraEmprestimoDtos.RegraEmprestimoRequest;
+import org.iftm.modelo_api_rest.dto.RegraEmprestimoDtos.RegraEmprestimoResponse;
+import org.iftm.modelo_api_rest.entities.RegraEmprestimo;
+import org.iftm.modelo_api_rest.entities.enums.TipoUsuario;
+import org.iftm.modelo_api_rest.exceptions.RecursoNaoEncontradoException;
+import org.iftm.modelo_api_rest.exceptions.RegraNegocioException;
+import org.iftm.modelo_api_rest.repositories.RegraEmprestimoRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class RegraEmprestimoService {
 
-    // Serviço que gerencia regras de empréstimo (prazos, multas e limites)
-    // Valida as regras antes de persistir
+    private final RegraEmprestimoRepository repository;
 
-    @Autowired
-    private RegraEmprestimoRepository regraEmprestimoRepository;
-
-    public List<RegraEmprestimo> findAll() {
-        // Retorna todas as regras de empréstimo cadastradas
-        return regraEmprestimoRepository.findAll();
+    public RegraEmprestimoService(RegraEmprestimoRepository repository) {
+        this.repository = repository;
     }
 
-    public Optional<RegraEmprestimo> findById(Long id) {
-        // Busca uma regra por ID
-        return regraEmprestimoRepository.findById(id);
+    @Transactional(readOnly = true)
+    public List<RegraEmprestimoResponse> listar() {
+        return repository.findAllByOrderByCodigoRegraEmprestimoAsc().stream()
+                .map(RegraEmprestimoResponse::from)
+                .toList();
     }
 
-    public RegraEmprestimo save(RegraEmprestimo regraEmprestimo) {
-        // Valida objeto não nulo
-        if (regraEmprestimo == null) {
-            return null;
+    @Transactional
+    public RegraEmprestimoResponse atualizar(Long id, RegraEmprestimoRequest req) {
+        RegraEmprestimo regra = repository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Regra de empréstimo", id));
+        if (req.multaMax().compareTo(req.multaPorDia()) < 0) {
+            throw new RegraNegocioException("A multa máxima não pode ser menor que a multa diária.");
         }
-        // Validação: prazo deve ser positivo
-        if (regraEmprestimo.getPrazoDias() <= 0) {
-            return null;
-        }
-        // Validação: multa diária não pode ser negativa
-        if (regraEmprestimo.getMultaPorDia() < 0) {
-            return null;
-        }
-        // Validação: limite de empréstimos deve ser positivo
-        if (regraEmprestimo.getLimiteEmprestimos() <= 0) {
-            return null;
-        }
-        // Persiste a regra após validações
-        return regraEmprestimoRepository.save(regraEmprestimo);
+        regra.setPrazoDias(req.prazoDias());
+        regra.setMultaPorDia(req.multaPorDia());
+        regra.setMultaMax(req.multaMax());
+        regra.setLimiteEmprestimos(req.limiteEmprestimos());
+        regra.setLimiteRenovacoes(req.limiteRenovacoes());
+        regra.setAtiva(req.ativa());
+        return RegraEmprestimoResponse.from(regra);
     }
 
-    public void deleteById(Long id) {
-        // Remove a regra de empréstimo pelo ID
-        regraEmprestimoRepository.deleteById(id);
+    /** Regra vigente para o tipo de usuário; sem ela o usuário não pode tomar livros emprestados. */
+    @Transactional(readOnly = true)
+    public RegraEmprestimo regraAtiva(TipoUsuario tipo) {
+        return repository.findByTipoUsuarioAndAtivaTrue(tipo)
+                .orElseThrow(() -> new RegraNegocioException(
+                        "Não há regra de empréstimo ativa para o perfil " + tipo + "."));
     }
 }

@@ -1,84 +1,98 @@
 package org.iftm.modelo_api_rest.entities;
 
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
+import java.time.LocalDate;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.Column;
-import jakarta.persistence.OneToMany;
 
+/**
+ * Suspensão aplicada a um usuário (ex.: danificou um exemplar).
+ * Enquanto vigente, o usuário não pode realizar empréstimos nem reservas.
+ */
 @Entity
-@Table(name="tb_bloqueio")
-// Entidade que representa um bloqueio aplicado a usuários (motivo e período)
+@Table(name = "tb_bloqueio")
 public class Bloqueio {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)   
-    @Column(name="codigo_bloqueio")
-    // Identificador do bloqueio
-    private long codigoBloqueio;
-    // Motivo textual do bloqueio
-    private String motivo;
-    // Data de início do bloqueio
-    @Column(name="data_inicio")
-    private Date dataInicio;
-    // Data de fim do bloqueio (opcional)
-    @Column(name="data_fim")
-    private Date dataFim;
 
-    // Relação inversa: usuários afetados por este bloqueio
-    @OneToMany(mappedBy = "bloqueio", fetch = FetchType.LAZY)
-    private List<Usuario> usuarios = new ArrayList<>();
-    
-    public Bloqueio(long codigoBloqueio, String motivo, Date dataInicio, Date dataFim) {
-        this.codigoBloqueio = codigoBloqueio;
-        this.motivo = motivo;
-        this.dataInicio = dataInicio;
-        this.dataFim = dataFim;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "codigo_bloqueio")
+    private Long codigoBloqueio;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "fk_usuario", nullable = false)
+    private Usuario usuario;
+
+    @Column(nullable = false, length = 200)
+    private String motivo;
+
+    @Column(name = "data_inicio", nullable = false)
+    private LocalDate dataInicio;
+
+    /** Data final do bloqueio. Nulo = bloqueio por tempo indeterminado. */
+    @Column(name = "data_fim")
+    private LocalDate dataFim;
+
+    /** Indica que o bloqueio foi encerrado manualmente antes do prazo. */
+    @Column(nullable = false)
+    private boolean revogado = false;
+
+    public Bloqueio() {
     }
 
-    public long getCodigoBloqueio() {
+    public boolean isVigente(LocalDate hoje) {
+        return !revogado
+                && !dataInicio.isAfter(hoje)
+                && (dataFim == null || !dataFim.isBefore(hoje));
+    }
+
+    public void revogar() {
+        this.revogado = true;
+    }
+
+    public Long getCodigoBloqueio() {
         return codigoBloqueio;
+    }
+
+    public Usuario getUsuario() {
+        return usuario;
+    }
+
+    public void setUsuario(Usuario usuario) {
+        this.usuario = usuario;
     }
 
     public String getMotivo() {
         return motivo;
     }
 
-    public Date getDataInicio() {
-        return dataInicio;
-    }
-
-    public Date getDataFim() {
-        return dataFim;
-    }
-
-    public void setCodigoBloqueio(int codigoBloqueio) {
-        this.codigoBloqueio = codigoBloqueio;
-    }
-
     public void setMotivo(String motivo) {
         this.motivo = motivo;
     }
 
-    public void setDataInicio(Date dataInicio) {
+    public LocalDate getDataInicio() {
+        return dataInicio;
+    }
+
+    public void setDataInicio(LocalDate dataInicio) {
         this.dataInicio = dataInicio;
     }
 
-    public void setDataFim(Date dataFim) {
-        this.dataFim = dataFim;
-    }
-  
-    public List<Usuario> getUsuario() {
-        return usuarios;
+    public LocalDate getDataFim() {
+        return dataFim;
     }
 
-    public void setUsuario(List<Usuario> usuario) {
-        this.usuarios = usuario;
+    public void setDataFim(LocalDate dataFim) {
+        this.dataFim = dataFim;
+    }
+
+    public boolean isRevogado() {
+        return revogado;
     }
 }

@@ -1,155 +1,231 @@
 package org.iftm.modelo_api_rest.services;
 
-import org.iftm.modelo_api_rest.entities.Usuario;
-import org.iftm.modelo_api_rest.repositories.UsuarioRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
+
+import org.iftm.modelo_api_rest.dto.PageResponse;
+import org.iftm.modelo_api_rest.dto.UsuarioRequest;
+import org.iftm.modelo_api_rest.dto.UsuarioResponse;
+import org.iftm.modelo_api_rest.dto.UsuarioSituacaoResponse;
+import org.iftm.modelo_api_rest.entities.RegraEmprestimo;
+import org.iftm.modelo_api_rest.entities.Usuario;
+import org.iftm.modelo_api_rest.entities.enums.StatusItemEmprestimo;
+import org.iftm.modelo_api_rest.entities.enums.StatusUsuario;
+import org.iftm.modelo_api_rest.entities.enums.TipoUsuario;
+import org.iftm.modelo_api_rest.exceptions.RecursoNaoEncontradoException;
+import org.iftm.modelo_api_rest.exceptions.RegraNegocioException;
+import org.iftm.modelo_api_rest.repositories.BloqueioRepository;
+import org.iftm.modelo_api_rest.repositories.EmprestimoRepository;
+import org.iftm.modelo_api_rest.repositories.ItemEmprestimoRepository;
+import org.iftm.modelo_api_rest.repositories.RegraEmprestimoRepository;
+import org.iftm.modelo_api_rest.repositories.UsuarioRepository;
+import org.iftm.modelo_api_rest.security.UsuarioAutenticado;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UsuarioService {
 
-    @Autowired
-    private UsuarioRepository usuarioRepository;
+    private static final String SENHA_PADRAO_LEITOR = "aluno123";
 
-    public List<Usuario> findAll() {
-        return usuarioRepository.findAll();
+    private final UsuarioRepository usuarioRepository;
+    private final EmprestimoRepository emprestimoRepository;
+    private final ItemEmprestimoRepository itemRepository;
+    private final BloqueioRepository bloqueioRepository;
+    private final RegraEmprestimoRepository regraRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final UsuarioAutenticado autenticado;
+    private final Clock clock;
+
+    public UsuarioService(UsuarioRepository usuarioRepository,
+                          EmprestimoRepository emprestimoRepository,
+                          ItemEmprestimoRepository itemRepository,
+                          BloqueioRepository bloqueioRepository,
+                          RegraEmprestimoRepository regraRepository,
+                          PasswordEncoder passwordEncoder,
+                          UsuarioAutenticado autenticado,
+                          Clock clock) {
+        this.usuarioRepository = usuarioRepository;
+        this.emprestimoRepository = emprestimoRepository;
+        this.itemRepository = itemRepository;
+        this.bloqueioRepository = bloqueioRepository;
+        this.regraRepository = regraRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.autenticado = autenticado;
+        this.clock = clock;
     }
 
-    public Optional<Usuario> findById(Long id) {
-        return usuarioRepository.findById(id);
+    @Transactional(readOnly = true)
+    public PageResponse<UsuarioResponse> buscar(String busca, TipoUsuario tipo, StatusUsuario status, Pageable pageable) {
+        return PageResponse.of(usuarioRepository.buscar(Filtros.like(busca), tipo, status, pageable),
+                UsuarioResponse::from);
     }
 
-    public List<Usuario> findByNome(String nome) {
-        return usuarioRepository.findByNome(nome);
+    @Transactional(readOnly = true)
+    public UsuarioResponse buscarPorId(Long id) {
+        return UsuarioResponse.from(obter(id));
     }
 
-    public List<Usuario> findByCpf(String cpf) {
-        return usuarioRepository.findByCpf(cpf);
-    }
+    @Transactional(readOnly = true)
+    public UsuarioSituacaoResponse situacao(Long id) {
+        Usuario u = obter(id);
+        LocalDate hoje = LocalDate.now(clock);
 
-    public List<Usuario> findByMatricula(String matricula) {
-        return usuarioRepository.findByMatricula(matricula);
-    }
+        long ativos = itemRepository.contarPorUsuarioEStatus(id, StatusItemEmprestimo.EMPRESTADO);
+        long atrasados = itemRepository.contarAtrasadosPorUsuario(id, hoje);
+        BigDecimal multas = itemRepository.somarMultasPendentesPorUsuario(id);
+        boolean bloqueado = bloqueioRepository.existeBloqueioVigente(id, hoje);
+        Optional<RegraEmprestimo> regraOpt = regraRepository.findByTipoUsuarioAndAtivaTrue(u.getTipoUsuario());
 
-    public List<Usuario> findByEmail(String email) {
-        return usuarioRepository.findByEmail(email);
-    }
+        List<String> impedimentos = new ArrayList<>();
+        if (!u.isAtivo()) {
+            impedimentos.add("Cadastro inativo.");
+        }
+        if (bloqueado) {
+            impedimentos.add("Aluno com bloqueio ativo. Empréstimo não permitido.");
+        }
+        if (atrasados > 0) {
+            impedimentos.add("Aluno com empréstimo em atraso (" + atrasados + " item). Empréstimo não permitido.");
+        }
+        if (multas.signum() > 0) {
+            impedimentos.add("Possui multa pendente de R$ " + multas + ".");
+        }
+        if (regraOpt.isEmpty()) {
+            impedimentos.add("Sem regra de empréstimo ativa para o perfil " + u.getTipoUsuario() + ".");
+        } else if (ativos >= regraOpt.get().getLimiteEmprestimos()) {
+            impedimentos.add("Atingiu o limite de " + regraOpt.get().getLimiteEmprestimos() + " livros simultâneos.");
+        }
 
-    public List<Usuario> findByTipoUsuario(String tipoUsuario) {
-        return usuarioRepository.findByTipoUsuario(tipoUsuario);
-    }
-
-    public List<Usuario> findByStatus(String status) {
-        return usuarioRepository.findByStatus(status);
-    }
-
-    public List<Usuario> findByRegraEmprestimoTipoUsuario(String tipoUsuario) {
-        return usuarioRepository.findByRegraEmprestimoTipoUsuario(tipoUsuario);
-    }
-
-    public List<Usuario> findEligibleForLoan() {
-        return usuarioRepository.findByTipoUsuario("ALUNO").stream()
-                .filter(usuario -> usuario.getBloqueio() == null)
-                .collect(Collectors.toList());
+        return new UsuarioSituacaoResponse(
+                UsuarioResponse.from(u),
+                impedimentos.isEmpty(),
+                impedimentos,
+                ativos,
+                regraOpt.map(RegraEmprestimo::getLimiteEmprestimos).orElse(null),
+                regraOpt.map(RegraEmprestimo::getPrazoDias).orElse(null),
+                atrasados,
+                multas,
+                bloqueado);
     }
 
     @Transactional
-    public Usuario insert(Usuario usuario) {
-        validateUsuario(usuario);
-        return usuarioRepository.save(usuario);
+    public UsuarioResponse cadastrar(UsuarioRequest req) {
+        exigirAdminSeFuncionario(req.tipoUsuario());
+        String cpf = formatarCpf(req.cpf());
+        String email = req.email().trim().toLowerCase();
+        if (usuarioRepository.existsByCpf(cpf)) {
+            throw new RegraNegocioException("Já existe um usuário cadastrado com este CPF.");
+        }
+        if (usuarioRepository.existsByEmailIgnoreCase(email)) {
+            throw new RegraNegocioException("Já existe um usuário cadastrado com este e-mail.");
+        }
+        Usuario u = new Usuario();
+        preencherDadosBasicos(u, req, cpf, email);
+        aplicarCredenciais(u, req, true);
+        return UsuarioResponse.from(usuarioRepository.save(u));
     }
 
     @Transactional
-    public List<Usuario> insertAll(List<Usuario> usuarios) {
-        return usuarios.stream().map(this::insert).collect(Collectors.toList());
+    public UsuarioResponse atualizar(Long id, UsuarioRequest req) {
+        Usuario u = obter(id);
+        if (u.getTipoUsuario().isFuncionario() || req.tipoUsuario().isFuncionario()) {
+            exigirAdminSeFuncionario(TipoUsuario.ADMIN);
+        }
+        String cpf = formatarCpf(req.cpf());
+        String email = req.email().trim().toLowerCase();
+        if (usuarioRepository.existsByCpfAndCodigoUsuarioNot(cpf, id)) {
+            throw new RegraNegocioException("Já existe outro usuário cadastrado com este CPF.");
+        }
+        if (usuarioRepository.existsByEmailIgnoreCaseAndCodigoUsuarioNot(email, id)) {
+            throw new RegraNegocioException("Já existe outro usuário cadastrado com este e-mail.");
+        }
+        preencherDadosBasicos(u, req, cpf, email);
+        aplicarCredenciais(u, req, false);
+        return UsuarioResponse.from(u);
     }
 
+    /**
+     * UC006 — Exclusão/Inativação de Usuário (RN01):
+     * impede se houver empréstimos ativos ou multas pendentes;
+     * se já possuir histórico encerrado, inativa o cadastro para preservar a auditoria.
+     */
     @Transactional
-    public Usuario update(Long id, Usuario updatedUsuario) {
-        Usuario existing = usuarioRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado"));
-        validateUsuario(updatedUsuario);
-        existing.setNome(updatedUsuario.getNome());
-        existing.setCpf(updatedUsuario.getCpf());
-        existing.setMatricula(updatedUsuario.getMatricula());
-        existing.setEmail(updatedUsuario.getEmail());
-        existing.setSenha(updatedUsuario.getSenha());
-        existing.setTipoUsuario(updatedUsuario.getTipoUsuario());
-        existing.setBloqueio(updatedUsuario.getBloqueio());
-        existing.setRegraEmprestimo(updatedUsuario.getRegraEmprestimo());
-        return usuarioRepository.save(existing);
-    }
-
-    @Transactional
-    public void deleteById(Long id) {
-        usuarioRepository.deleteById(id);
-    }
-
-    @Transactional
-    public void deleteAll() {
-        usuarioRepository.deleteAll();
-    }
-
-    private void validateUsuario(Usuario usuario) {
-        if (usuario == null) {
-            throw new IllegalArgumentException("Usuário não pode ser nulo");
+    public void excluir(Long id) {
+        Usuario u = obter(id);
+        if (u.getTipoUsuario().isFuncionario()) {
+            exigirAdminSeFuncionario(TipoUsuario.ADMIN);
         }
-        validateName(usuario.getNome());
-        validateCpf(usuario.getCpf());
-        validateEmail(usuario.getEmail());
-        validatePassword(usuario.getSenha());
-        validateTipoUsuario(usuario.getTipoUsuario());
+        long ativos = itemRepository.contarPorUsuarioEStatus(id, StatusItemEmprestimo.EMPRESTADO);
+        BigDecimal multas = itemRepository.somarMultasPendentesPorUsuario(id);
+        if (ativos > 0 || multas.signum() > 0) {
+            throw new RegraNegocioException(
+                    "Não é permitido excluir/inativar usuário com empréstimos ativos ou multas pendentes.");
+        }
+        if (emprestimoRepository.existsByUsuarioCodigoUsuario(id) || !u.getBloqueios().isEmpty()) {
+            u.setStatus(StatusUsuario.INATIVO);
+            return;
+        }
+        usuarioRepository.delete(u);
     }
 
-    private void validateName(String nome) {
-        if (nome == null || nome.trim().isEmpty()) {
-            throw new IllegalArgumentException("Nome do usuário é obrigatório");
-        }
-        if (nome.trim().length() < 3) {
-            throw new IllegalArgumentException("Nome do usuário deve ter pelo menos 3 caracteres");
+    Usuario obter(Long id) {
+        return usuarioRepository.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Usuário", id));
+    }
+
+    private void exigirAdminSeFuncionario(TipoUsuario tipo) {
+        if (tipo.isFuncionario() && !autenticado.isAdmin()) {
+            throw new AccessDeniedException("Apenas administradores podem gerenciar funcionários.");
         }
     }
 
-    private void validateCpf(String cpf) {
-        if (cpf == null || cpf.trim().isEmpty()) {
-            throw new IllegalArgumentException("CPF é obrigatório");
+    private void preencherDadosBasicos(Usuario u, UsuarioRequest req, String cpfFormatado, String email) {
+        u.setNome(req.nome().trim());
+        u.setCpf(cpfFormatado);
+        u.setMatricula(Filtros.vazioParaNulo(req.matricula()));
+        u.setEmail(email);
+        u.setTipoUsuario(req.tipoUsuario());
+        u.setTelefone(Filtros.vazioParaNulo(req.telefone()));
+        u.setEndereco(Filtros.vazioParaNulo(req.endereco()));
+        u.setStatus(req.status() != null ? req.status() : StatusUsuario.ATIVO);
+    }
+
+    private void aplicarCredenciais(Usuario u, UsuarioRequest req, boolean novoCadastro) {
+        String login = Filtros.vazioParaNulo(req.login());
+        if (req.tipoUsuario().isFuncionario() && login == null) {
+            login = u.getEmail();
         }
-        if (!cpf.matches("\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}") && !cpf.matches("\\d{11}")) {
-            throw new IllegalArgumentException("CPF inválido");
+        if (login != null) {
+            boolean loginDuplicado = novoCadastro
+                    ? usuarioRepository.existsByLogin(login)
+                    : usuarioRepository.existsByLoginAndCodigoUsuarioNot(login, u.getCodigoUsuario());
+            if (loginDuplicado) {
+                throw new RegraNegocioException("Este login já está em uso.");
+            }
+        }
+        u.setLogin(login);
+
+        String senha = Filtros.vazioParaNulo(req.senha());
+        if (novoCadastro && senha == null) {
+            if (req.tipoUsuario().isFuncionario()) {
+                throw new RegraNegocioException("Informe uma senha inicial para o funcionário.");
+            }
+            senha = SENHA_PADRAO_LEITOR;
+        }
+        if (senha != null) {
+            u.setSenha(passwordEncoder.encode(senha));
         }
     }
 
-    private void validateEmail(String email) {
-        if (email == null || email.trim().isEmpty()) {
-            throw new IllegalArgumentException("Email é obrigatório");
-        }
-        if (!email.contains("@") || email.contains(" ")) {
-            throw new IllegalArgumentException("Email inválido");
-        }
-    }
-
-    private void validatePassword(String senha) {
-        if (senha == null || senha.trim().isEmpty()) {
-            throw new IllegalArgumentException("Senha é obrigatória");
-        }
-        if (senha.length() < 6) {
-            throw new IllegalArgumentException("Senha deve ter pelo menos 6 caracteres");
-        }
-    }
-
-    private void validateTipoUsuario(String tipoUsuario) {
-        if (tipoUsuario == null || tipoUsuario.trim().isEmpty()) {
-            throw new IllegalArgumentException("Tipo de usuário é obrigatório");
-        }
-    }
-
-    public void delete(Long id) {
-        deleteById(id);
+    static String formatarCpf(String cpf) {
+        String digitos = cpf.replaceAll("\\D", "");
+        return digitos.substring(0, 3) + "." + digitos.substring(3, 6) + "."
+                + digitos.substring(6, 9) + "-" + digitos.substring(9);
     }
 }
-

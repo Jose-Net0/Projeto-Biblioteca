@@ -1,45 +1,39 @@
-# Sistema de Gestão de Biblioteca — API REST com Spring Boot
+# 📚 Bibliotecar — Sistema de Gestão de Biblioteca
 
-API REST e interface web desenvolvidas em **Java 21** e **Spring Boot 3** para gerenciamento completo de acervo, usuários, empréstimos, devoluções, reservas e controle de bloqueios de uma biblioteca acadêmica.
-
----
-
-## Contexto do Projeto
-
-Projeto desenvolvido na disciplina **Projeto e Desenvolvimento de Sistemas** no **IFTM (Instituto Federal do Triângulo Mineiro)**, construído sobre a configuração inicial da disciplina e expandido com a modelagem completa do domínio, regras de negócio transacionais, geração de comprovantes em PDF, carga inicial de dados (`data.sql`), endpoints RESTful e página web integrada de consulta.
+Sistema web completo de gestão de biblioteca (**API RESTful + Painel Web SPA adaptativo por perfil**), concebido na disciplina de **Projeto e Desenvolvimento de Sistemas** no **IFTM (Instituto Federal do Triângulo Mineiro)** para a *Biblioteca Aurora do Saber* e construído em **Java 21** e **Spring Boot 3.5**.
 
 ---
 
-## Principais Funcionalidades e Regras de Negócio
+## 🎯 Casos de Uso Implementados (UC001 a UC010)
 
-- **Gestão de Usuários (`/usuarios`):** cadastro, atualização, remoção e busca filtrada por ID, nome, CPF, matrícula, e-mail, tipo de usuário e status (`ATIVO` / `INATIVO`).
-- **Consulta de Acervo (`/livros`):** listagem geral e pesquisa dinâmica por código, título, autor, categoria ou disponibilidade (`Disponível`, `Emprestado`, `Reservado`, `Em manutenção`).
-- **Controle de Empréstimos (`/emprestimos` e `/itens-emprestimo`):**
-  - Validação automática de **usuário ativo** e ausência de **bloqueios ou atrasos pendentes**.
-  - Limite máximo de **3 empréstimos ativos simultâneos** por usuário.
-  - Verificação de estoque de exemplares e atualização automática da quantidade disponível.
-  - Cálculo de data prevista de devolução considerando **dias úteis** (ignorando sábados e domingos).
-  - Emissão de comprovante de empréstimo e suporte à geração de **PDF** via `OpenPDF` (`ComprovantePdfGenerator`).
-- **Interface Web Integrada (`/`):** página responsiva servida em `src/main/resources/static/index.html` para pesquisa rápida no sistema.
-- **Documentação Interativa:** endpoints documentados e testáveis pelo navegador via **Swagger UI (SpringDoc OpenAPI)** e banco em memória **H2** já populado automaticamente ao iniciar (`data.sql`).
+O sistema implementa integralmente os requisitos funcionais e regras de negócio da Especificação Funcional para os **3 atores** (**Aluno**, **Bibliotecário** e **Administrador**):
+
+| Caso de Uso | Funcionalidade | Principais Regras de Negócio Aplicadas |
+| :---: | :--- | :--- |
+| **UC001** | **Autenticar-se** | Login por **e-mail** (`RNF01`) ou usuário, senha com hash `BCrypt` (`RN02`), sessão JWT por perfil (`RNF02`) e bloqueio temporário de **5 min após 3 falhas** consecutivas (`RN03`). |
+| **UC002** | **Consultar Catálogo** | Pesquisa por título, autor, categoria, status ou ISBN e visualização de detalhes da obra. |
+| **UC003** | **Registrar Empréstimos** | Valida aptidão do leitor (sem atraso/bloqueio/multa), limite padrão de **3 livros** (`RN01`), prazo em **dias úteis** (`RN02`), baixa automática de estoque e gravação do bibliotecário responsável. |
+| **UC004** | **Configurar Regras e Multas** | Exclusivo do `Administrador` (`RN01`), validando consistência de prazo, limites, renovações, multa diária e teto máximo (`RN04`). |
+| **UC005** | **Bloquear Usuário** | Impede duplicidade de bloqueio ativo, bloqueia automaticamente atrasos > 10 dias ou multas > R$ 50,00 (`RN01`) e exige quitação de pendências antes do desbloqueio (`RN03`). |
+| **UC006** | **Gerenciar Usuários** | Cadastro, edição e exclusão/inativação com CPF único na máscara `NNN.NNN.NNN-NN` (`RN02`), impedindo baixa com empréstimos ou multas ativas (`RN01`). |
+| **UC007** | **Gerenciar Livros** | CRUD completo do acervo com título único (`RN01`), controle de exemplares livres/totais, modo manutenção e proteção contra exclusão de obras emprestadas (`RN02`). |
+| **UC008** | **Gerar Relatórios** | Exclusivo do `Administrador` (`RN01`): pré-visualização e exportação em **PDF** e **Excel (`.xls`)** de *Usuários*, *Livros* e *Movimentações* por período, com data/hora de emissão (`RN02`) e omissão de usuários bloqueados (`RN03`). |
+| **UC009** | **Reservar Livro** | Fila de espera para obras emprestadas com cálculo da **posição na fila**, limite de **3 reservas ativas** por leitor (`RN01`) e aviso caso haja exemplar livre na estante. |
+| **UC010** | **Emitir Comprovante PDF** | Geração de recibo em **PDF** (`OpenPDF`) com código da transação, leitor, livros, datas e operador responsável. |
+
+Além disso, o **Portal do Aluno** exibe notificações automáticas de prazos próximos de devolução (`RF11`).
 
 ---
 
-## Arquitetura em Camadas
+## 🏗️ Arquitetura
 
-```text
-Projeto-Biblioteca/
-├── src/main/java/org/iftm/modelo_api_rest/
-│   ├── controllers/        # Endpoints REST (Usuario, Livro, Emprestimo, ItemEmprestimo)
-│   ├── services/           # Regras de negócio, validações e geração de PDF
-│   ├── repositories/       # Persistência com Spring Data JPA e consultas customizadas
-│   ├── entities/           # Modelo de domínio (7 entidades JPA inter-relacionadas)
-│   └── ModeloApiRestApplication.java
-├── src/main/resources/
-│   ├── static/index.html   # Interface web responsiva de pesquisa
-│   ├── application.properties
-│   └── data.sql            # Massa de dados inicial carregada automaticamente
-└── pom.xml                 # Configuração Maven e dependências
+```mermaid
+flowchart LR
+    UI["Painel Web SPA\n(Visão Admin / Biblio / Aluno)"] -->|JSON + Bearer JWT| C["Controllers REST\n(/api/** + @Valid)"]
+    C <-->|DTOs| S["Services\n(@Transactional + Regras)"]
+    S --> D["Domínio\n(7 Entidades + Enums)"]
+    S --> R["Repositories\n(Spring Data JPA)"]
+    R --> DB[("H2 em memória\nou MySQL 8\n(Flyway Migrations)")]
 ```
 
 ### Entidades do Domínio
@@ -47,58 +41,56 @@ Projeto-Biblioteca/
 
 ---
 
-## Principais Endpoints da API
+## 🚀 Como Executar e Testar Localmente
 
-| Recurso | Método | Rota | Descrição |
-| :--- | :---: | :--- | :--- |
-| **Livros** | `GET` | `/livros` | Lista todos os livros do acervo |
-| **Livros** | `GET` | `/livros/search` | Filtra por `id`, `titulo`, `autor`, `categoria` ou `status` |
-| **Usuários** | `GET` | `/usuarios` | Lista todos os usuários cadastrados |
-| **Usuários** | `GET` | `/usuarios/search` | Filtra por `nome`, `cpf`, `matricula`, `email`, `tipoUsuario` ou `status` |
-| **Usuários** | `POST` / `PUT` / `DELETE` | `/usuarios` e `/usuarios/{id}` | Criação, atualização e exclusão de usuários |
-| **Empréstimos** | `GET` / `POST` | `/emprestimos` | Lista e registra empréstimos validando regras de negócio |
-| **Empréstimos** | `GET` | `/emprestimos/search` | Pesquisa por `id`, `usuarioId` ou `itemId` |
-| **Itens de Empréstimo** | `GET` / `POST` / `DELETE` | `/itens-emprestimo` | Gerencia itens emprestados e consulta por `status`, `emprestimoId` ou `cpf` |
+### Opção 1 — Rodar direto com um comando (Banco H2 em memória)
+Pré-requisito: **JDK 21+**.
+
+```powershell
+# Windows (PowerShell / CMD)
+.\mvnw.cmd spring-boot:run
+```
+```bash
+# Linux / macOS
+./mvnw spring-boot:run
+```
+
+Acesse no navegador:
+- **Sistema Bibliotecar (Painel Web):** http://localhost:8080
+- **Swagger UI (Documentação interativa da API):** http://localhost:8080/swagger-ui/index.html
+
+#### Contas de Demonstração (botões de 1 clique na tela de login)
+| Ator | E-mail / Login | Senha | O que vê no sistema |
+| :--- | :---: | :---: | :--- |
+| **Administrador** | `carla@iftm.edu.br` *(ou `admin`)* | `admin123` | Painel completo + **Relatórios PDF/Excel (UC008)** + edição de **Regras (UC004)** + equipe |
+| **Bibliotecário** | `marcos@iftm.edu.br` *(ou `biblio`)* | `biblio123` | Dashboard, Balcão de Empréstimo, Devoluções/Multas, Livros, Usuários, Reservas e Bloqueios |
+| **Aluno** | `andre@aluno.iftm.edu.br` | `aluno123` | **Portal do Aluno:** Meus Empréstimos, avisos de vencimento, Catálogo e Minhas Reservas |
+
+*(Como o perfil padrão usa H2 em memória, basta reiniciar o servidor para restaurar a massa inicial de demonstração.)*
 
 ---
 
-## Tecnologias Utilizadas
+### Opção 2 — Subir com MySQL 8 via Docker Compose
 
-- **Java 21**
-- **Spring Boot 3.3.3** (`Spring Web`, `Spring Data JPA`, `Spring Validation`, `Spring Actuator`)
-- **H2 Database** (banco em memória padrão para execução imediata) & **MySQL Connector** (pronto para produção)
-- **SpringDoc OpenAPI 2.6 (Swagger UI)** — documentação e testes interativos da API
-- **OpenPDF** — geração de comprovantes em PDF
-- **HTML5, CSS3 & JavaScript** — interface web estática integrada
-- **Maven Wrapper (`mvnw`)** — compilação e execução sem exigir Maven instalado globalmente
+```bash
+docker compose up --build
+```
 
 ---
 
-## Como Executar Localmente
+### Executar os Testes Automatizados
 
-### Pré-requisitos
-- **JDK 21** (ou JDK 17+, ajustando `<java.version>` no `pom.xml` se necessário)
-- **Git**
+```powershell
+.\mvnw.cmd test
+```
 
-### Passo a passo
+---
 
-1. **Clone o repositório:**
-   ```bash
-   git clone https://github.com/Jose-Net0/Projeto-Biblioteca.git
-   cd Projeto-Biblioteca
-   ```
+## 🛠️ Tecnologias Utilizadas
 
-2. **Inicie a aplicação usando o Maven Wrapper:**
-   - **Windows (PowerShell / CMD):**
-     ```powershell
-     .\mvnw.cmd spring-boot:run
-     ```
-   - **Linux / macOS:**
-     ```bash
-     ./mvnw spring-boot:run
-     ```
-
-3. **Acesse no navegador (porta padrão `8080`):**
-   - **Interface Web:** `http://localhost:8080/index.html`
-   - **Swagger UI (Testar API):** `http://localhost:8080/swagger-ui/index.html`
-   - **Console do Banco H2:** `http://localhost:8080/h2-console` *(JDBC URL: `jdbc:h2:mem:testdb`, User: `sa`, sem senha)*
+- **Java 21** & **Spring Boot 3.5** (`Spring Web`, `Spring Data JPA`, `Bean Validation`, `Spring Security`, `OAuth2 Resource Server JWT`, `Actuator`)
+- **Flyway** + **H2 Database** / **MySQL 8**
+- **OpenPDF** & **SpreadsheetML** (comprovantes e relatórios em PDF e Excel)
+- **SpringDoc OpenAPI 2.8 (Swagger UI)**
+- **HTML5, CSS3 & Vanilla JavaScript** (SPA responsiva sem etapa de build externa)
+- **JUnit 5 & MockMvc** + **Docker** + **GitHub Actions CI**

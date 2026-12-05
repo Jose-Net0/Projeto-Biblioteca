@@ -1,25 +1,28 @@
 package org.iftm.modelo_api_rest.repositories;
 
-import java.util.Date;
-import java.util.List;
-
 import org.iftm.modelo_api_rest.entities.Emprestimo;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-// Repositório para consultas e persistência de empréstimos
 public interface EmprestimoRepository extends JpaRepository<Emprestimo, Long> {
 
-    List<Emprestimo> findByCodigoEmprestimo(Long codigoEmprestimo);
-    List<Emprestimo> findByDataEmprestimo(Date dataEmprestimo);
-    List<Emprestimo> findByDataDevolucaoPrevista(Date dataDevolucaoPrevista);
-    List<Emprestimo> findByUsuarioCodigoUsuario(Long codigoUsuario);
-    List<Emprestimo> findByItemEmprestimoCodigoItemEmprestimo(Long codigoItemEmprestimo);
-    
-    @Query("SELECT e FROM Emprestimo e WHERE e.usuario.codigoUsuario = :codigoUsuario")
-    List<Emprestimo> findByUsuarioCodigoUsuario1(@Param("codigoUsuario") Long codigoUsuario);
+    boolean existsByUsuarioCodigoUsuario(Long codigoUsuario);
 
-    @Query("SELECT e FROM Emprestimo e WHERE e.codigoEmprestimo = :codigoEmprestimo")
-    List<Emprestimo> findByCodigoEmprestimo1(@Param("codigoEmprestimo") Long codigoEmprestimo);
- }
+    /** {@code busca} (nome/CPF do leitor) deve chegar em minúsculas e envolvida por '%' (ou nula). */
+    @Query(value = """
+            SELECT e FROM Emprestimo e JOIN FETCH e.usuario u
+            WHERE (:usuarioId IS NULL OR u.codigoUsuario = :usuarioId)
+              AND (:busca IS NULL OR LOWER(u.nome) LIKE :busca OR u.cpf LIKE :busca)
+            """,
+            countQuery = """
+            SELECT COUNT(e) FROM Emprestimo e JOIN e.usuario u
+            WHERE (:usuarioId IS NULL OR u.codigoUsuario = :usuarioId)
+              AND (:busca IS NULL OR LOWER(u.nome) LIKE :busca OR u.cpf LIKE :busca)
+            """)
+    Page<Emprestimo> buscar(@Param("usuarioId") Long usuarioId,
+                            @Param("busca") String busca,
+                            Pageable pageable);
+}

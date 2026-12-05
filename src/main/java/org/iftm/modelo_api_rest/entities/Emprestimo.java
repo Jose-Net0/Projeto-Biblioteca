@@ -1,82 +1,83 @@
 package org.iftm.modelo_api_rest.entities;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-
-import jakarta.persistence.Table;
-import jakarta.persistence.Column;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Table;
 
+/**
+ * Transação de empréstimo: um usuário retira um ou mais livros (itens) de uma vez.
+ */
 @Entity
-@Table(name="tb_emprestimo")
-@JsonIgnoreProperties({"itemEmprestimo"})
-// Representa uma transação de empréstimo contendo um ou mais itens
+@Table(name = "tb_emprestimo")
 public class Emprestimo {
 
-    // Identificador do empréstimo
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column (name="codigo_emprestimo")
+    @Column(name = "codigo_emprestimo")
     private Long codigoEmprestimo;
 
-    // Datas do empréstimo e previsão de devolução
-    @Column (name="data_emprestimo")
-    private Date dataEmprestimo;
-    @Column (name="data_devolucao_prevista")
-    private Date dataDevolucaoPrevista;
+    @Column(name = "data_emprestimo", nullable = false)
+    private LocalDateTime dataEmprestimo;
 
-    // Usuário associado a este empréstimo
-    @ManyToOne
-    @JoinColumn(name = "fk_usuario", referencedColumnName = "codigo_usuario")
+    @Column(name = "data_devolucao_prevista", nullable = false)
+    private LocalDate dataDevolucaoPrevista;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "fk_usuario", nullable = false)
     private Usuario usuario;
 
-    // Bibliotecário que processou a operação
-    @Column(name = "bibliotecario_responsavel")
+    /** Nome do funcionário que registrou a operação. */
+    @Column(name = "bibliotecario_responsavel", length = 120)
     private String bibliotecarioResponsavel;
 
-    // Itens que compõem o empréstimo (cada item refere-se a um livro)
-    @OneToMany(mappedBy = "emprestimo", fetch = FetchType.LAZY)    
-    private List<ItemEmprestimo> itemEmprestimo = new ArrayList<>();
+    @OneToMany(mappedBy = "emprestimo", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ItemEmprestimo> itens = new ArrayList<>();
 
     public Emprestimo() {
     }
-    public Emprestimo(Long codigoEmprestimo, Date dataEmprestimo, Date dataDevolucaoPrevista) {
-        this.codigoEmprestimo = codigoEmprestimo;
-        this.dataEmprestimo = dataEmprestimo;
-        this.dataDevolucaoPrevista = dataDevolucaoPrevista;
 
+    public void adicionarItem(ItemEmprestimo item) {
+        item.setEmprestimo(this);
+        itens.add(item);
     }
+
     public Long getCodigoEmprestimo() {
         return codigoEmprestimo;
     }
-    public Date getDataEmprestimo() {
+
+    public LocalDateTime getDataEmprestimo() {
         return dataEmprestimo;
     }
-    public Date getDataDevolucaoPrevista() {
-        return dataDevolucaoPrevista;
-    }
-    public void setCodigoEmprestimo(Long codigoEmprestimo) {
-        this.codigoEmprestimo = codigoEmprestimo;
-    }
-    public void setDataEmprestimo(Date dataEmprestimo) {
+
+    public void setDataEmprestimo(LocalDateTime dataEmprestimo) {
         this.dataEmprestimo = dataEmprestimo;
     }
-    public void setDataDevolucaoPrevista(Date dataDevolucaoPrevista) {
+
+    public LocalDate getDataDevolucaoPrevista() {
+        return dataDevolucaoPrevista;
+    }
+
+    public void setDataDevolucaoPrevista(LocalDate dataDevolucaoPrevista) {
         this.dataDevolucaoPrevista = dataDevolucaoPrevista;
-    } 
+    }
+
     public Usuario getUsuario() {
         return usuario;
     }
+
     public void setUsuario(Usuario usuario) {
         this.usuario = usuario;
     }
@@ -89,11 +90,7 @@ public class Emprestimo {
         this.bibliotecarioResponsavel = bibliotecarioResponsavel;
     }
 
-    public List<ItemEmprestimo> getItemEmprestimo() {
-        return itemEmprestimo;
+    public List<ItemEmprestimo> getItens() {
+        return itens;
     }
-    public void setItemEmprestimo(List<ItemEmprestimo> itemEmprestimo) {
-        this.itemEmprestimo = itemEmprestimo;
-    }
-    
 }

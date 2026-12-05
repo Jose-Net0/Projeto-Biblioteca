@@ -3,407 +3,167 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pesquisa da Biblioteca</title>
-    <style>
-        :root {
-            color-scheme: light;
-            font-family: Inter, Arial, sans-serif;
-            background: #eef3fb;
-            color: #1a2540;
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            min-height: 100vh;
-            padding: 24px;
-            background: linear-gradient(180deg, #eef3fb 0%, #ffffff 100%);
-        }
-
-        .page {
-            max-width: 1100px;
-            margin: 0 auto;
-        }
-
-        header {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 16px;
-            margin-bottom: 24px;
-        }
-
-        header h1 {
-            margin: 0;
-            font-size: clamp(2rem, 2.5vw, 2.6rem);
-            color: #10264f;
-        }
-
-        header p {
-            margin: 0;
-            color: #42506b;
-            max-width: 680px;
-        }
-
-        .card {
-            background: #ffffff;
-            border-radius: 24px;
-            box-shadow: 0 22px 55px rgba(15, 43, 90, 0.1);
-            padding: 28px;
-            margin-bottom: 24px;
-        }
-
-        .grid {
-            display: grid;
-            gap: 18px;
-        }
-
-        .grid-2 {
-            grid-template-columns: 1fr 1fr;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 8px;
-            font-size: 0.95rem;
-            font-weight: 700;
-            color: #10264f;
-        }
-
-        input, select {
-            width: 100%;
-            padding: 14px 16px;
-            border: 1px solid #d7e1f0;
-            border-radius: 14px;
-            background: #f7f9fd;
-            font-size: 1rem;
-            color: #10264f;
-        }
-
-        button {
-            background: #1c3c80;
-            color: #ffffff;
-            border: none;
-            border-radius: 14px;
-            padding: 16px 24px;
-            font-size: 1rem;
-            cursor: pointer;
-            transition: transform 0.2s ease, background 0.2s ease;
-            width: 100%;
-        }
-
-        button:hover {
-            transform: translateY(-1px);
-            background: #112f63;
-        }
-
-        .message {
-            padding: 16px 18px;
-            border-radius: 16px;
-            font-weight: 600;
-            display: none;
-        }
-
-        .message.error {
-            background: #fff1f1;
-            color: #8a1c1c;
-        }
-
-        .message.success {
-            background: #e8faf1;
-            color: #1f5d35;
-        }
-
-        .result {
-            margin-top: 18px;
-        }
-
-        .result-title {
-            margin: 0 0 14px;
-            font-size: 1.15rem;
-            color: #10264f;
-        }
-
-        .table {
-            overflow-x: auto;
-            border-radius: 18px;
-            border: 1px solid #d8e2f2;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            min-width: 680px;
-        }
-
-        th, td {
-            text-align: left;
-            padding: 14px 16px;
-            border-bottom: 1px solid #eef3fb;
-        }
-
-        th {
-            background: #f1f6ff;
-            color: #10264f;
-            font-weight: 700;
-        }
-
-        tr:hover td {
-            background: #f7faff;
-        }
-
-        .json-output {
-            margin-top: 18px;
-            background: #0f1b35;
-            color: #e4f0ff;
-            padding: 18px;
-            border-radius: 16px;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            white-space: pre-wrap;
-            word-break: break-word;
-            max-height: 320px;
-            overflow: auto;
-        }
-
-        @media (max-width: 720px) {
-            .grid-2 {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
+    <title>Bibliotecar — Biblioteca Aurora do Saber</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
-    <div class="page">
-        <header>
-            <div>
-                <h1>Pesquisa da Biblioteca</h1>
-                <p>Busque livros, usuários, empréstimos e itens de empréstimo usando filtros diversos. Escolha o tipo de entidade e use os campos relevantes para encontrar os dados.</p>
-            </div>
-        </header>
 
-        <section class="card">
-            <div class="grid grid-2">
-                <div>
-                    <label for="entityType">Selecionar tipo de pesquisa</label>
-                    <select id="entityType" onchange="updateForm()">
-                        <option value="livros">Livros</option>
-                        <option value="usuarios">Usuários</option>
-                        <option value="emprestimos">Empréstimos</option>
-                        <option value="itens-emprestimo">Itens de empréstimo</option>
-                    </select>
+    <!-- ==================== TELA DE LOGIN (UC001) ==================== -->
+    <section id="loginScreen" class="login-screen">
+        <div class="login-shell">
+            <div class="login-hero">
+                <div class="hero-badge">IFTM • Sistema Institucional</div>
+                <h1>Bibliotecar</h1>
+                <p class="hero-subtitle">Gestão integrada de acervo, circulação, reservas e relatórios da <strong>Biblioteca Aurora do Saber</strong>.</p>
+                <ul class="hero-features">
+                    <li>
+                        <span class="hero-check">✓</span>
+                        <span>Controle automático de exemplares disponíveis, prazos em dias úteis e multas</span>
+                    </li>
+                    <li>
+                        <span class="hero-check">✓</span>
+                        <span>Fila inteligente de reservas e emissão imediata de comprovantes em PDF</span>
+                    </li>
+                    <li>
+                        <span class="hero-check">✓</span>
+                        <span>Visões dedicadas para Administradores, Bibliotecários e Alunos</span>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="login-card">
+                <div class="login-card-head">
+                    <h2>Acessar sua conta</h2>
+                    <p>Entre com seu e-mail institucional ou login cadastrado.</p>
+                </div>
+
+                <form id="loginForm" class="login-form">
+                    <div class="field">
+                        <label for="loginInput">E-mail ou Login</label>
+                        <div class="input-icon-wrap">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                            <input id="loginInput" name="login" autocomplete="username" placeholder="nome@iftm.edu.br" required />
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="senhaInput">Senha</label>
+                        <div class="input-icon-wrap">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                            <input id="senhaInput" name="senha" type="password" autocomplete="current-password" placeholder="Digite sua senha" required />
+                            <button type="button" id="toggleSenhaBtn" class="input-action" title="Mostrar/ocultar senha" aria-label="Mostrar ou ocultar senha">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">
+                        <span>Entrar no Sistema</span>
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                    </button>
+                </form>
+
+                <div class="demo-section">
+                    <div class="demo-divider"><span>Acesso rápido de demonstração</span></div>
+                    <div class="demo-cards">
+                        <button type="button" class="demo-role-card" data-demo-login="carla@iftm.edu.br" data-demo-pass="admin123">
+                            <span class="demo-role-icon role-admin">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            </span>
+                            <span class="demo-role-info">
+                                <strong>Administrador</strong>
+                                <small>Acesso completo + Relatórios e Regras</small>
+                            </span>
+                            <span class="demo-role-arrow">→</span>
+                        </button>
+
+                        <button type="button" class="demo-role-card" data-demo-login="marcos@iftm.edu.br" data-demo-pass="biblio123">
+                            <span class="demo-role-icon role-biblio">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                            </span>
+                            <span class="demo-role-info">
+                                <strong>Bibliotecário</strong>
+                                <small>Balcão, acervo, devoluções e bloqueios</small>
+                            </span>
+                            <span class="demo-role-arrow">→</span>
+                        </button>
+
+                        <button type="button" class="demo-role-card" data-demo-login="andre@aluno.iftm.edu.br" data-demo-pass="aluno123">
+                            <span class="demo-role-icon role-aluno">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                            </span>
+                            <span class="demo-role-info">
+                                <strong>Aluno (André Silva)</strong>
+                                <small>Catálogo, reservas e meus empréstimos</small>
+                            </span>
+                            <span class="demo-role-arrow">→</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== APLICAÇÃO PRINCIPAL ==================== -->
+    <div id="appShell" class="app-shell hidden">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
                 </div>
                 <div>
-                    <label>&nbsp;</label>
-                    <button onclick="performSearch()">Pesquisar</button>
+                    <h1>Bibliotecar</h1>
+                    <span>Aurora do Saber</span>
                 </div>
             </div>
 
-            <div id="filters" class="grid grid-2" style="margin-top: 18px;"></div>
-            <div id="message" class="message"></div>
-        </section>
+            <nav class="nav-list" id="navList" aria-label="Navegação principal"></nav>
 
-        <section id="results" class="card" style="display:none;">
-            <h2 class="result-title">Resultados</h2>
-            <div id="tableWrapper" class="table"></div>
-        </section>
+            <div class="sidebar-footer">
+                <div class="user-card">
+                    <div class="user-avatar" id="loggedAvatar">US</div>
+                    <div class="user-meta">
+                        <strong id="loggedName">—</strong>
+                        <small id="loggedRole">—</small>
+                    </div>
+                </div>
+                <div class="sidebar-links">
+                    <a href="/swagger-ui/index.html" target="_blank" rel="noopener" class="swagger-link">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                        <span>API Docs</span>
+                    </a>
+                    <button id="logoutBtn" class="btn-logout" title="Encerrar sessão">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                        <span>Sair</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main">
+            <div class="main-inner" id="viewContainer"></div>
+        </main>
     </div>
 
-    <script>
-        const entityTypeEl = document.getElementById('entityType');
-        const filtersEl = document.getElementById('filters');
-        const messageEl = document.getElementById('message');
-        const resultsEl = document.getElementById('results');
-        const tableWrapper = document.getElementById('tableWrapper');
+    <!-- ==================== MODAL REUTILIZÁVEL ==================== -->
+    <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modalTitle">Modal</h3>
+                <button id="modalClose" class="icon-close" aria-label="Fechar janela">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
 
-        const filterConfig = {
-            livros: [
-                { key: 'id', label: 'ID do livro', type: 'number', placeholder: '1' },
-                { key: 'titulo', label: 'Título', type: 'text', placeholder: 'O Pequeno Príncipe' },
-                { key: 'autor', label: 'Autor', type: 'text', placeholder: 'Machado de Assis' },
-                { key: 'categoria', label: 'Categoria', type: 'text', placeholder: 'Romance' },
-                { key: 'status', label: 'Status', type: 'text', placeholder: 'DISPONIVEL' }
-            ],
-            usuarios: [
-                { key: 'id', label: 'ID do usuário', type: 'number', placeholder: '1' },
-                { key: 'nome', label: 'Nome', type: 'text', placeholder: 'André Silva' },
-                { key: 'cpf', label: 'CPF', type: 'text', placeholder: '123.456.789-01' },
-                { key: 'matricula', label: 'Matrícula', type: 'text', placeholder: 'MAT202601' },
-                { key: 'email', label: 'Email', type: 'text', placeholder: 'andre@email.com' },
-                { key: 'tipoUsuario', label: 'Tipo de usuário', type: 'text', placeholder: 'ALUNO' },
-                { key: 'status', label: 'Status', type: 'text', placeholder: 'ATIVO' }
-            ],
-            emprestimos: [
-                { key: 'id', label: 'ID do empréstimo', type: 'number', placeholder: '1' },
-                { key: 'usuarioId', label: 'ID do usuário', type: 'number', placeholder: '1' },
-                { key: 'itemId', label: 'ID do item', type: 'number', placeholder: '1' }
-            ],
-            'itens-emprestimo': [
-                { key: 'id', label: 'ID do item', type: 'number', placeholder: '1' },
-                { key: 'status', label: 'Status', type: 'text', placeholder: 'DEVOLVIDO' },
-                { key: 'emprestimoId', label: 'ID do empréstimo', type: 'number', placeholder: '1' },
-                { key: 'cpf', label: 'CPF do usuário', type: 'text', placeholder: '123.456.789-01' }
-            ]
-        };
+    <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
-        const keyLabels = {
-            codigoLivro: 'Código',
-            titulo: 'Título',
-            autor: 'Autor',
-            categoria: 'Categoria',
-            editora: 'Editora',
-            anoPublicacao: 'Ano',
-            quantidadeExemplares: 'Exemplares',
-            status: 'Status',
-            codigoUsuario: 'Código',
-            nome: 'Nome',
-            cpf: 'CPF',
-            matricula: 'Matrícula',
-            email: 'Email',
-            tipoUsuario: 'Tipo',
-            login: 'Login',
-            loginAttempts: 'Tentativas de login',
-            lockoutUntil: 'Bloqueio até',
-            telefone: 'Telefone',
-            endereco: 'Endereço',
-            codigoEmprestimo: 'Código',
-            dataEmprestimo: 'Data do empréstimo',
-            dataDevolucaoPrevista: 'Previsão de devolução',
-            dataDevolucaoReal: 'Devolução real',
-            multaGerada: 'Multa',
-            emprestimo: 'Empréstimo',
-            usuario: 'Usuário',
-            bibliotecarioResponsavel: 'Bibliotecário',
-            codigoItemEmprestimo: 'Código do item'
-        };
-
-        function updateForm() {
-            const entity = entityTypeEl.value;
-            const filters = filterConfig[entity] || [];
-            filtersEl.innerHTML = '';
-            filters.forEach(({ key, label, type, placeholder }) => {
-                const wrapper = document.createElement('div');
-                const fieldLabel = document.createElement('label');
-                fieldLabel.setAttribute('for', key);
-                fieldLabel.textContent = label;
-                const input = document.createElement('input');
-                input.id = key;
-                input.type = type;
-                input.placeholder = placeholder;
-                wrapper.appendChild(fieldLabel);
-                wrapper.appendChild(input);
-                filtersEl.appendChild(wrapper);
-            });
-            clearResults();
-        }
-
-        function setMessage(text, type = 'error') {
-            messageEl.textContent = text;
-            messageEl.className = `message ${type}`;
-            messageEl.style.display = text ? 'block' : 'none';
-        }
-
-        function clearResults() {
-            resultsEl.style.display = 'none';
-            tableWrapper.innerHTML = '';
-        }
-
-        function buildQueryString(params) {
-            const query = new URLSearchParams();
-            Object.entries(params).forEach(([key, value]) => {
-                if (value !== null && value !== undefined && String(value).trim() !== '') {
-                    query.append(key, value);
-                }
-            });
-            return query.toString();
-        }
-
-        function renderTable(data) {
-            if (!Array.isArray(data)) {
-                data = [data];
-            }
-            if (!data.length) {
-                tableWrapper.innerHTML = '<div style="padding:20px;color:#42506b;">Nenhum resultado encontrado.</div>';
-                return;
-            }
-
-            const keys = Object.keys(data[0]);
-            const header = keys.map(key => `<th>${keyLabels[key] || key}</th>`).join('');
-            const rows = data.map(row => {
-                const cells = keys.map(key => `<td>${formatValue(row[key])}</td>`).join('');
-                return `<tr>${cells}</tr>`;
-            }).join('');
-
-            tableWrapper.innerHTML = `<table><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table>`;
-        }
-
-        function formatValue(value) {
-            if (value === null || value === undefined) {
-                return '—';
-            }
-            if (Array.isArray(value)) {
-                return value.map(formatValue).join(', ');
-            }
-            if (typeof value === 'object') {
-                if (value.nome) {
-                    return value.nome;
-                }
-                if (value.titulo) {
-                    return value.titulo;
-                }
-                if (value.usuario && value.usuario.nome) {
-                    return value.usuario.nome;
-                }
-                if (value.livro && value.livro.titulo) {
-                    return value.livro.titulo;
-                }
-                return JSON.stringify(value);
-            }
-            return String(value);
-        }
-
-        async function performSearch() {
-            setMessage('');
-            clearResults();
-            const entity = entityTypeEl.value;
-            const params = {};
-            filterConfig[entity].forEach(({ key }) => {
-                const input = document.getElementById(key);
-                if (!input) return;
-                params[key] = input.value;
-            });
-
-            const query = buildQueryString(params);
-            const url = `/${entity}${query ? '/search?' + query : ''}`;
-
-            try {
-                const response = await fetch(url);
-                if (!response.ok) {
-                    if (response.status === 404) {
-                        setMessage('Nenhum resultado encontrado.', 'error');
-                        return;
-                    }
-                    setMessage('Erro ao consultar o servidor. Tente novamente.', 'error');
-                    return;
-                }
-                const data = await response.json();
-                if (!data || (Array.isArray(data) && data.length === 0)) {
-                    setMessage('Nenhum resultado encontrado.', 'success');
-                    return;
-                }
-                renderTable(data);
-                setMessage('Resultados carregados.', 'success');
-                resultsEl.style.display = 'block';
-            } catch (error) {
-                console.error(error);
-                setMessage('Erro de conexão. Verifique o servidor.', 'error');
-            }
-        }
-
-        updateForm();
-    </script>
+    <script src="/js/app.js"></script>
 </body>
 </html>

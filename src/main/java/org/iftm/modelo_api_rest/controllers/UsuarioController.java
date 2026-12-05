@@ -1,10 +1,16 @@
 package org.iftm.modelo_api_rest.controllers;
 
-import java.util.List;
-import java.util.Optional;
-import org.iftm.modelo_api_rest.entities.Usuario;
+import java.net.URI;
+
+import org.iftm.modelo_api_rest.dto.PageResponse;
+import org.iftm.modelo_api_rest.dto.UsuarioRequest;
+import org.iftm.modelo_api_rest.dto.UsuarioResponse;
+import org.iftm.modelo_api_rest.dto.UsuarioSituacaoResponse;
+import org.iftm.modelo_api_rest.entities.enums.StatusUsuario;
+import org.iftm.modelo_api_rest.entities.enums.TipoUsuario;
 import org.iftm.modelo_api_rest.services.UsuarioService;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,86 +22,55 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+
 @RestController
-@RequestMapping("/usuarios")
+@RequestMapping("/api/usuarios")
+@Tag(name = "Usuários")
 public class UsuarioController {
 
-    @Autowired
-    private UsuarioService usuarioService;
+    private final UsuarioService usuarioService;
 
-    @GetMapping
-    public ResponseEntity<List<Usuario>> findAll() {
-        List<Usuario> usuarios = usuarioService.findAll();
-        return ResponseEntity.ok(usuarios);
+    public UsuarioController(UsuarioService usuarioService) {
+        this.usuarioService = usuarioService;
     }
 
-    @GetMapping("/search")
-    public ResponseEntity<?> search(
-            @RequestParam(required = false) Long id,
-            @RequestParam(required = false) String nome,
-            @RequestParam(required = false) String cpf,
-            @RequestParam(required = false) String matricula,
-            @RequestParam(required = false) String email,
-            @RequestParam(required = false) String tipoUsuario,
-            @RequestParam(required = false) String status) {
-        if (id != null) {
-            Optional<Usuario> usuario = usuarioService.findById(id);
-            return usuario.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
-        }
-        if (nome != null && !nome.isBlank()) {
-            return ResponseEntity.ok(usuarioService.findByNome(nome));
-        }
-        if (cpf != null && !cpf.isBlank()) {
-            return ResponseEntity.ok(usuarioService.findByCpf(cpf));
-        }
-        if (matricula != null && !matricula.isBlank()) {
-            return ResponseEntity.ok(usuarioService.findByMatricula(matricula));
-        }
-        if (email != null && !email.isBlank()) {
-            return ResponseEntity.ok(usuarioService.findByEmail(email));
-        }
-        if (tipoUsuario != null && !tipoUsuario.isBlank()) {
-            return ResponseEntity.ok(usuarioService.findByTipoUsuario(tipoUsuario));
-        }
-        if (status != null && !status.isBlank()) {
-            return ResponseEntity.ok(usuarioService.findByStatus(status));
-        }
-        return ResponseEntity.ok(usuarioService.findAll());
+    @GetMapping
+    public PageResponse<UsuarioResponse> buscar(
+            @RequestParam(required = false) String busca,
+            @RequestParam(required = false) TipoUsuario tipo,
+            @RequestParam(required = false) StatusUsuario status,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "12") int tamanho) {
+        return usuarioService.buscar(busca, tipo, status,
+                PageRequest.of(pagina, Math.min(tamanho, 100), Sort.by("nome")));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Usuario> findById(@PathVariable Long id) {
-        Optional<Usuario> usuario = usuarioService.findById(id);
-        return usuario.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+    public UsuarioResponse buscarPorId(@PathVariable Long id) {
+        return usuarioService.buscarPorId(id);
+    }
+
+    @GetMapping("/{id}/situacao")
+    public UsuarioSituacaoResponse situacao(@PathVariable Long id) {
+        return usuarioService.situacao(id);
     }
 
     @PostMapping
-    public ResponseEntity<Usuario> insert(@RequestBody Usuario usuario) {
-        try {
-            Usuario novoUsuario = usuarioService.insert(usuario);
-            return ResponseEntity.ok(novoUsuario);
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<UsuarioResponse> cadastrar(@Valid @RequestBody UsuarioRequest req) {
+        UsuarioResponse salvo = usuarioService.cadastrar(req);
+        return ResponseEntity.created(URI.create("/api/usuarios/" + salvo.codigoUsuario())).body(salvo);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Usuario> update(@PathVariable Long id, @RequestBody Usuario usuario) {
-        try {
-            Usuario atualizado = usuarioService.update(id, usuario);
-            return ResponseEntity.ok(atualizado);
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+    public UsuarioResponse atualizar(@PathVariable Long id, @Valid @RequestBody UsuarioRequest req) {
+        return usuarioService.atualizar(id, req);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        try {
-            usuarioService.delete(id);
-            return ResponseEntity.noContent().build();
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<Void> excluir(@PathVariable Long id) {
+        usuarioService.excluir(id);
+        return ResponseEntity.noContent().build();
     }
 }

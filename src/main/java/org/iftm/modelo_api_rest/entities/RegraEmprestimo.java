@@ -1,107 +1,114 @@
 package org.iftm.modelo_api_rest.entities;
 
+import java.math.BigDecimal;
+
+import org.iftm.modelo_api_rest.entities.enums.TipoUsuario;
+
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import jakarta.persistence.Column;
-
+/**
+ * Política de empréstimo aplicada a cada tipo de usuário
+ * (prazo em dias úteis, limite de livros simultâneos, renovações e multa).
+ */
 @Entity
-@Table(name="tb_regra_emprestimo")
-// Entidade que define regras de empréstimo (prazo, multas e limites)
+@Table(name = "tb_regra_emprestimo")
 public class RegraEmprestimo {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name="codigo_regra_emprestimo")
-    // Identificador da regra
-    private long codigoRegraEmprestimo;
-    // Prazo padrão em dias para devolução
-    @Column(name="prazo_dias")
-    private int prazoDias;
-    // Valor da multa por dia de atraso
-    @Column(name="multa_por_dia")
-    private double multaPorDia;
-    // Valor máximo acumulado de multa
-    @Column(name="multa_max")
-    private double multaMax;
-    // Limite de empréstimos simultâneos por usuário
-    @Column(name="limite_emprestimos")
-    private int limiteEmprestimos;
-    // Flag indicando se a regra está ativa
-    private boolean ativa;
+    @Column(name = "codigo_regra_emprestimo")
+    private Long codigoRegraEmprestimo;
 
-    // Usuários que usam esta regra de empréstimo
-    @OneToMany(mappedBy = "regraEmprestimo", fetch = FetchType.LAZY)
-    private List<Usuario> usuarios = new ArrayList<>();
-    
-    public RegraEmprestimo(long codigoRegraEmprestimo, int prazoDias, double multaPorDia, double multaMax, int limiteEmprestimos, boolean ativa) {
-        this.codigoRegraEmprestimo = codigoRegraEmprestimo;
-        this.prazoDias = prazoDias;
-        this.multaPorDia = multaPorDia;
-        this.multaMax = multaMax;
-        this.limiteEmprestimos = limiteEmprestimos;
-        this.ativa = ativa; 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_usuario", nullable = false, unique = true, length = 20)
+    private TipoUsuario tipoUsuario;
+
+    /** Prazo de devolução, em dias úteis. */
+    @Column(name = "prazo_dias", nullable = false)
+    private int prazoDias;
+
+    @Column(name = "multa_por_dia", nullable = false, precision = 10, scale = 2)
+    private BigDecimal multaPorDia;
+
+    @Column(name = "multa_max", nullable = false, precision = 10, scale = 2)
+    private BigDecimal multaMax;
+
+    @Column(name = "limite_emprestimos", nullable = false)
+    private int limiteEmprestimos;
+
+    @Column(name = "limite_renovacoes", nullable = false)
+    private int limiteRenovacoes;
+
+    @Column(nullable = false)
+    private boolean ativa = true;
+
+    public RegraEmprestimo() {
     }
 
-    public long getCodigoRegraEmprestimo() {
+    public Long getCodigoRegraEmprestimo() {
         return codigoRegraEmprestimo;
+    }
+
+    public TipoUsuario getTipoUsuario() {
+        return tipoUsuario;
+    }
+
+    public void setTipoUsuario(TipoUsuario tipoUsuario) {
+        this.tipoUsuario = tipoUsuario;
     }
 
     public int getPrazoDias() {
         return prazoDias;
     }
 
-    public double getMultaPorDia() {
+    public void setPrazoDias(int prazoDias) {
+        this.prazoDias = prazoDias;
+    }
+
+    public BigDecimal getMultaPorDia() {
         return multaPorDia;
     }
 
-    public double getMultaMax() {
+    public void setMultaPorDia(BigDecimal multaPorDia) {
+        this.multaPorDia = multaPorDia;
+    }
+
+    public BigDecimal getMultaMax() {
         return multaMax;
+    }
+
+    public void setMultaMax(BigDecimal multaMax) {
+        this.multaMax = multaMax;
     }
 
     public int getLimiteEmprestimos() {
         return limiteEmprestimos;
     }
 
-    public boolean isAtiva() {
-        return ativa;
-    }
-
-    public void setCodigoRegraEmprestimo(int codigoRegraEmprestimo) {
-        this.codigoRegraEmprestimo = codigoRegraEmprestimo;
-    }
-
-    public void setPrazoDias(int prazoDias) {
-        this.prazoDias = prazoDias;
-    }
-
-    public void setMultaPorDia(double multaPorDia) {
-        this.multaPorDia = multaPorDia;
-    }
-
-    public void setMultaMax(double multaMax) {
-        this.multaMax = multaMax;
-    }
-
     public void setLimiteEmprestimos(int limiteEmprestimos) {
         this.limiteEmprestimos = limiteEmprestimos;
     }
 
-    public void setAtiva(boolean ativa) {
-        this.ativa = ativa;
-    }
-    public List<Usuario> getUsuarios() {
-        return usuarios;
+    public int getLimiteRenovacoes() {
+        return limiteRenovacoes;
     }
 
-    public void setUsuario(List<Usuario> usuario) {
-        this.usuarios = usuario;
+    public void setLimiteRenovacoes(int limiteRenovacoes) {
+        this.limiteRenovacoes = limiteRenovacoes;
+    }
+
+    public boolean isAtiva() {
+        return ativa;
+    }
+
+    public void setAtiva(boolean ativa) {
+        this.ativa = ativa;
     }
 }

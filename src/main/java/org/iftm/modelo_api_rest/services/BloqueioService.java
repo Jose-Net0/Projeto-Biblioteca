@@ -1,47 +1,85 @@
 package org.iftm.modelo_api_rest.services;
 
-import org.iftm.modelo_api_rest.entities.Bloqueio;
-import org.iftm.modelo_api_rest.repositories.BloqueioRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
+import org.iftm.modelo_api_rest.dto.BloqueioDtos.BloqueioRequest;
+import org.iftm.modelo_api_rest.dto.BloqueioDtos.BloqueioResponse;
+import org.iftm.modelo_api_rest.entities.Bloqueio;
+import org.iftm.modelo_api_rest.entities.Usuario;
+import org.iftm.modelo_api_rest.exceptions.RecursoNaoEncontradoException;
+import org.iftm.modelo_api_rest.exceptions.RegraNegocioException;
+import org.iftm.modelo_api_rest.repositories.BloqueioRepository;
+import org.iftm.modelo_api_rest.repositories.ItemEmprestimoRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * UC005 — Bloquear Usuário:
+ * impede duplicidade de bloqueio vigente (Fluxo 4a) e só permite desbloquear
+ * após regularização de atrasos e multas (RN03).
+ */
 @Service
 public class BloqueioService {
 
-    // Serviço responsável por operações CRUD sobre bloqueios de usuários
-    // Contém validações simples antes de persistir um bloqueio
+    private final BloqueioRepository bloqueioRepository;
+    private final ItemEmprestimoRepository itemRepository;
+    private final UsuarioService usuarioService;
+    private final Clock clock;
 
-    @Autowired
-    private BloqueioRepository bloqueioRepository;
-
-    public List<Bloqueio> findAll() {
-        // Retorna todos os registros de bloqueio
-        return bloqueioRepository.findAll();
+    public BloqueioService(BloqueioRepository bloqueioRepository,
+                           ItemEmprestimoRepository itemRepository,
+                           UsuarioService usuarioService,
+                           Clock clock) {
+        this.bloqueioRepository = bloqueioRepository;
+        this.itemRepository = itemRepository;
+        this.usuarioService = usuarioService;
+        this.clock = clock;
     }
 
-    public Optional<Bloqueio> findById(Long id) {
-        // Busca um bloqueio por ID
-        return bloqueioRepository.findById(id);
+    @Transactional(readOnly = true)
+    public List<BloqueioResponse> listar(boolean apenasVigentes) {
+        LocalDate hoje = LocalDate.now(clock);
+        List<Bloqueio> lista = apenasVigentes
+                ? bloqueioRepository.listarVigentes(hoje)
+                : bloqueioRepository.listarTodos();
+        return lista.stream().map(b -> BloqueioResponse.from(b, hoje)).toList();
     }
 
-    public Bloqueio save(Bloqueio bloqueio) {
-        // Validação: motivo não pode ser nulo
-        if (bloqueio == null || bloqueio.getMotivo() == null || bloqueio.getMotivo().trim().isEmpty()) {
-            return null;
+    @Transactional
+    public BloqueioResponse criar(BloqueioRequest req) {
+        Usuario usuario = usuarioService.obter(req.usuarioId());
+        LocalDate hoje = LocalDate.now(clock);
+        if (bloqueioRepository.existeBloqueioVigente(usuario.getCodigoUsuario(), hoje)) {
+            throw new RegraNegocioException("O usuário já se encontra bloqueado.");
         }
-        // Validação: período inválido (data fim antes da data início)
-        if (bloqueio.getDataFim() != null && bloqueio.getDataFim().before(bloqueio.getDataInicio())) {
-            return null;
+        LocalDate inicio = req.dataInicio() != null ? req.dataInicio() : hoje;
+        if (req.dataFim() != null && req.dataFim().isBefore(inicio)) {
+            throw new RegraNegocioException("A data final do bloqueio não pode ser anterior à data inicial.");
         }
-        // Persiste o bloqueio após validações
-        return bloqueioRepository.save(bloqueio);
+        Bloqueio b = new Bloqueio();
+        b.setUsuario(usuario);
+        b.setMotivo(req.motivo().trim());
+        b.setDataInicio(inicio);
+        b.setDataFim(req.dataFim());
+        return BloqueioResponse.from(bloqueioRepository.save(b), hoje);
     }
 
-    public void deleteById(Long id) {
-        // Remove o bloqueio pelo ID
-        bloqueioRepository.deleteById(id);
+    @Transactional
+    public BloqueioResponse revogar(Long id) {
+        Bloqueio b = bloqueioRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Bloqueio", id));
+        LocalDate hoje = LocalDate.now(clock);
+        Long usuarioId = b.getUsuario().getCodigoUsuario();
+        long atrasados = itemRepository.contarAtrasadosPorUsuario(usuarioId, hoje);
+        BigDecimal multas = itemRepository.somarMultasPendentesPorUsuario(usuarioId);
+        if (atrasados > 0 || multas.signum() > 0) {
+            throw new RegraNegocioException(
+                    "O desbloqueio só pode ocorrer após a regularização das pendências (atrasos ou multas abertas).");
+        }
+        b.revogar();
+        return BloqueioResponse.from(b, hoje);
     }
 }

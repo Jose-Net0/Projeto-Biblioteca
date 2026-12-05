@@ -1,85 +1,125 @@
 package org.iftm.modelo_api_rest.entities;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.iftm.modelo_api_rest.entities.enums.StatusUsuario;
+import org.iftm.modelo_api_rest.entities.enums.TipoUsuario;
+
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-
-import jakarta.persistence.Column;
-import jakarta.persistence.OneToMany;
-
+/**
+ * Pessoa cadastrada na biblioteca.
+ * Leitores tomam livros emprestados; funcionários (BIBLIOTECARIO/ADMIN) também
+ * possuem login e senha para operar o sistema.
+ */
 @Entity
-@Table(name="tb_usuario")
-@JsonIgnoreProperties({"emprestimos"})
-// Representa usuários da biblioteca (dados pessoais, autenticação e vínculo com regras)
+@Table(name = "tb_usuario")
 public class Usuario {
 
-    // Primary key: identificador do usuário
+    /** UC001 RN03: após 3 tentativas incorretas consecutivas, bloqueia temporariamente o acesso. */
+    public static final int MAX_TENTATIVAS_LOGIN = 3;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column (name="codigo_usuario")
+    @Column(name = "codigo_usuario")
     private Long codigoUsuario;
 
-    // Informações pessoais
+    @Column(nullable = false, length = 120)
     private String nome;
+
+    @Column(nullable = false, unique = true, length = 14)
     private String cpf;
+
+    @Column(length = 30)
     private String matricula;
+
+    @Column(nullable = false, length = 120)
     private String email;
+
+    /** Hash da senha (BCrypt). Apenas funcionários possuem senha. */
+    @Column(length = 100)
     private String senha;
 
-    // Classificação do usuário (ex: ALUNO, SERVIDOR)
-    @Column (name="tipo_usuario")
-    private String tipoUsuario;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_usuario", nullable = false, length = 20)
+    private TipoUsuario tipoUsuario;
 
-    // Credenciais e controle de tentativas de login
+    @Column(unique = true, length = 50)
     private String login;
 
-    @Column(name = "login_attempts", nullable = false, columnDefinition = "INT DEFAULT 0")
+    @Column(name = "login_attempts", nullable = false)
     private int loginAttempts = 0;
 
-    private Date lockoutUntil;
+    @Column(name = "lockout_until")
+    private LocalDateTime lockoutUntil;
 
-    // Contato e endereço
+    @Column(length = 20)
     private String telefone;
-    private String endereco;
-    private String status = "ATIVO";
 
-    // Relacionamento: um usuário pode ter vários empréstimos
+    @Column(length = 200)
+    private String endereco;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private StatusUsuario status = StatusUsuario.ATIVO;
+
+    @Column(name = "data_cadastro", nullable = false)
+    private LocalDate dataCadastro;
+
     @OneToMany(mappedBy = "usuario", fetch = FetchType.LAZY)
     private List<Emprestimo> emprestimos = new ArrayList<>();
 
-    // Regra de empréstimo aplicada ao usuário (limites e prazos)
-    @ManyToOne
-    @JoinColumn(name = "fk_regra", referencedColumnName = "codigo_regra_emprestimo")
-    private RegraEmprestimo regraEmprestimo;
-
-    // Bloqueio associado, quando aplicável (motivo e período)
-    @ManyToOne
-    @JoinColumn(name = "fk_bloqueio", referencedColumnName = "codigo_bloqueio")
-    private Bloqueio bloqueio;
+    @OneToMany(mappedBy = "usuario", fetch = FetchType.LAZY)
+    private List<Bloqueio> bloqueios = new ArrayList<>();
 
     public Usuario() {
     }
 
-    public Usuario(Long codigoUsuario, String nome, String cpf, String matricula, 
-                   String email, String senha, String tipoUsuario) {
-        this.codigoUsuario = codigoUsuario;
-        this.nome = nome;
-        this.cpf = cpf;
-        this.matricula = matricula;
-        this.email = email;
-        this.senha = senha;
-        this.tipoUsuario = tipoUsuario;
+    @PrePersist
+    void prePersist() {
+        if (dataCadastro == null) {
+            dataCadastro = LocalDate.now();
+        }
     }
+
+    // ---------- Regras de domínio ----------
+
+    public boolean isAtivo() {
+        return status == StatusUsuario.ATIVO;
+    }
+
+    public boolean isContaTravada(LocalDateTime agora) {
+        return lockoutUntil != null && lockoutUntil.isAfter(agora);
+    }
+
+    /** Registra uma tentativa de login inválida e trava a conta ao atingir o limite. */
+    public void registrarFalhaLogin(LocalDateTime agora, int minutosBloqueio) {
+        loginAttempts++;
+        if (loginAttempts >= MAX_TENTATIVAS_LOGIN) {
+            lockoutUntil = agora.plusMinutes(minutosBloqueio);
+            loginAttempts = 0;
+        }
+    }
+
+    public void registrarLoginComSucesso() {
+        loginAttempts = 0;
+        lockoutUntil = null;
+    }
+
+    // ---------- Getters e setters ----------
 
     public Long getCodigoUsuario() {
         return codigoUsuario;
@@ -129,11 +169,11 @@ public class Usuario {
         this.senha = senha;
     }
 
-    public String getTipoUsuario() {
+    public TipoUsuario getTipoUsuario() {
         return tipoUsuario;
     }
 
-    public void setTipoUsuario(String tipoUsuario) {
+    public void setTipoUsuario(TipoUsuario tipoUsuario) {
         this.tipoUsuario = tipoUsuario;
     }
 
@@ -153,11 +193,11 @@ public class Usuario {
         this.loginAttempts = loginAttempts;
     }
 
-    public Date getLockoutUntil() {
+    public LocalDateTime getLockoutUntil() {
         return lockoutUntil;
     }
 
-    public void setLockoutUntil(Date lockoutUntil) {
+    public void setLockoutUntil(LocalDateTime lockoutUntil) {
         this.lockoutUntil = lockoutUntil;
     }
 
@@ -177,38 +217,27 @@ public class Usuario {
         this.endereco = endereco;
     }
 
-    public String getStatus() {
+    public StatusUsuario getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(StatusUsuario status) {
         this.status = status;
+    }
+
+    public LocalDate getDataCadastro() {
+        return dataCadastro;
+    }
+
+    public void setDataCadastro(LocalDate dataCadastro) {
+        this.dataCadastro = dataCadastro;
     }
 
     public List<Emprestimo> getEmprestimos() {
         return emprestimos;
     }
 
-    public void setEmprestimos(List<Emprestimo> emprestimos) {
-        this.emprestimos = emprestimos;
+    public List<Bloqueio> getBloqueios() {
+        return bloqueios;
     }
-
-    public Bloqueio getBloqueio() {
-        return bloqueio;
-    }
-
-    public void setBloqueio(Bloqueio bloqueio) {
-        this.bloqueio = bloqueio;
-    }
-
-    public RegraEmprestimo getRegraEmprestimo() {
-        return regraEmprestimo;
-    }
-
-    public void setRegraEmprestimo(RegraEmprestimo regraEmprestimo) {
-        this.regraEmprestimo = regraEmprestimo;
-    }
-
 }
-
-
