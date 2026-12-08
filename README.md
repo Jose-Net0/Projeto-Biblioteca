@@ -123,3 +123,15 @@ docker compose up --build
 - **SpringDoc OpenAPI 2.8 (Swagger UI)**
 - **HTML5, CSS3 & Vanilla JavaScript** (SPA responsiva sem etapa de build externa)
 - **JUnit 5 & MockMvc** + **Docker** + **GitHub Actions CI**
+
+---
+
+## 👥 Equipe e Créditos
+
+Projeto desenvolvido como trabalho acadêmico na disciplina **Projeto de Desenvolvimento de Sistemas** no **IFTM (Instituto Federal do Triângulo Mineiro)**:
+
+- **Professor Orientador:** [Prof. Bruno Queiroz](https://github.com/brunoqp78) (`@brunoqp78`)
+- **Desenvolvedores (Alunos):**
+  - [José Antônio Ranieri Neto](https://github.com/Jose-Net0) (`@Jose-Net0`)
+  - [Andressa Vieira](https://github.com/Andressafv) (`@Andressafv`)
+  - [Mayco Vinicius](https://github.com/Mayco425) (`@Mayco425`)
