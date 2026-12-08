@@ -4,6 +4,35 @@ Sistema web completo de gestão de biblioteca (**API RESTful + Painel Web SPA ad
 
 ---
 
+## 📸 Interface do Sistema
+
+### Tela de Login (`UC001`)
+Login institucional com validação por e-mail e acesso rápido para os três perfis (**Administrador**, **Bibliotecário** e **Aluno**):
+
+![Tela de Login do Bibliotecar](docs/images/01-login.png)
+
+### Visão Geral — Dashboard
+Indicadores em tempo real de acervo disponível, itens em circulação, atrasos com devolução rápida e emissão de comprovantes em PDF:
+
+![Visão Geral do Bibliotecar](docs/images/02-dashboard.png)
+
+### Principais Módulos Operacionais e Portal do Aluno
+
+| Balcão de Empréstimo (`UC003`) | Devoluções, Renovações e Multas |
+| :---: | :---: |
+| ![Balcão de Empréstimo](docs/images/03-balcao-emprestimo.png) | ![Devoluções e Multas](docs/images/04-devolucoes-multas.png) |
+
+| Acervo de Livros (`UC007`) | Relatórios Gerenciais em PDF e Excel (`UC008`) |
+| :---: | :---: |
+| ![Acervo de Livros](docs/images/05-acervo-livros.png) | ![Relatórios Gerenciais](docs/images/06-relatorios-gerenciais.png) |
+
+#### Portal do Aluno (`RF11`)
+Visão exclusiva para estudantes acompanharem seus empréstimos ativos, notificações de vencimento próximo e fila de reservas:
+
+![Portal do Aluno](docs/images/07-portal-aluno.png)
+
+---
+
 ## 🎯 Casos de Uso Implementados (UC001 a UC010)
 
 O sistema implementa integralmente os requisitos funcionais e regras de negócio da Especificação Funcional para os **3 atores** (**Aluno**, **Bibliotecário** e **Administrador**):
