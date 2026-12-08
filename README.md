@@ -132,6 +132,6 @@ Projeto desenvolvido como trabalho acadêmico na disciplina **Projeto de Desenvo
 
 - **Professor Orientador:** [Prof. Bruno Queiroz](https://github.com/brunoqp78) (`@brunoqp78`)
 - **Desenvolvedores (Alunos):**
-  - [José Antônio Ranieri Neto](https://github.com/Jose-Net0) (`@Jose-Net0`)
+  - [José Ranieri](https://github.com/Jose-Net0) (`@Jose-Net0`)
   - [Andressa Vieira](https://github.com/Andressafv) (`@Andressafv`)
   - [Mayco Vinicius](https://github.com/Mayco425) (`@Mayco425`)
