@@ -108,8 +108,8 @@ public class UsuarioService {
                 impedimentos.isEmpty(),
                 impedimentos,
                 ativos,
-                regraOpt.map(RegraEmprestimo::getLimiteEmprestimos).orElse(null),
-                regraOpt.map(RegraEmprestimo::getPrazoDias).orElse(null),
+                regraOpt.map(r -> r.getLimiteEmprestimos()).orElse(null),
+                regraOpt.map(r -> r.getPrazoDias()).orElse(null),
                 atrasados,
                 multas,
                 bloqueado);

@@ -10,7 +10,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import org.iftm.modelo_api_rest.entities.ItemEmprestimo;
-import org.iftm.modelo_api_rest.entities.Livro;
 import org.iftm.modelo_api_rest.entities.Usuario;
 import org.iftm.modelo_api_rest.exceptions.RegraNegocioException;
 import org.iftm.modelo_api_rest.repositories.BloqueioRepository;

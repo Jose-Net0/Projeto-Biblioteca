@@ -5,7 +5,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 import org.iftm.modelo_api_rest.dto.EmprestimoRequest;
@@ -15,7 +14,6 @@ import org.iftm.modelo_api_rest.entities.Emprestimo;
 import org.iftm.modelo_api_rest.entities.ItemEmprestimo;
 import org.iftm.modelo_api_rest.entities.Livro;
 import org.iftm.modelo_api_rest.entities.RegraEmprestimo;
-import org.iftm.modelo_api_rest.entities.Reserva;
 import org.iftm.modelo_api_rest.entities.Usuario;
 import org.iftm.modelo_api_rest.entities.enums.StatusItemEmprestimo;
 import org.iftm.modelo_api_rest.entities.enums.StatusReserva;
@@ -110,7 +108,7 @@ public class EmprestimoService {
             livro.retirarExemplar();
             reservaRepository.findFirstByLivroCodigoAndUsuarioCodigoUsuarioAndStatus(
                     livroId, usuario.getCodigoUsuario(), StatusReserva.ATIVA)
-                    .ifPresent(Reserva::atender);
+                    .ifPresent(r -> r.atender());
             emprestimo.adicionarItem(new ItemEmprestimo(livro, dataPrevista));
         }
 
